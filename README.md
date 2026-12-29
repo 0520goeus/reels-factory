@@ -13,13 +13,13 @@
 
 1. 이 화면 오른쪽 위 **Use this template → Create a new repository** 를 누르고 **Private** 으로 만듭니다.
 2. 만든 저장소의 **Settings → Secrets and variables → Actions → New repository secret** 에 두 가지를 넣습니다.
-   - `KIT_KEY` : 구매한 안내서에 있는 열쇠
+   - `KIT_KEY` : 구매할 때 받은 열쇠
    - `IG_TOKEN` : 안내서를 보고 직접 만든 인스타 열쇠
 3. `config.json` 을 열어 이름, 인스타 아이디, 마스코트를 내 것으로 바꿉니다.
 4. **Actions → 딸깍 → Run workflow** 를 눌러 첫 영상을 만들어 봅니다.
 
 그다음부터는 매일 저녁 7시에 알아서 올라갑니다.
 
-열쇠와 그림 안내서는 [litt.ly/rmlgud_1122](https://litt.ly/rmlgud_1122) 에서 구할 수 있습니다.
+화면 캡처로 따라 하는 **[그림 안내서 PDF (16쪽)](guide.pdf)** 를 먼저 읽어 보고, 할 수 있겠다 싶으면 열쇠를 구하세요. 열쇠: [litt.ly/rmlgud_1122](https://litt.ly/rmlgud_1122)
 
 조회수나 수익을 보장하는 프로그램이 아닙니다. 인스타그램 공식 API만 쓰며, 자동 댓글이나 팔로워 늘리기 기능은 없습니다.
