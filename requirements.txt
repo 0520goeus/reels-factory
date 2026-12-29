@@ -1,0 +1,7 @@
+numpy==2.5.5
+pymunk==7.4.0
+skia-python==144.1
+soundfile==0.14.0
+requests==2.34.2
+korean_lunar_calendar==0.4.0
+imageio-ffmpeg==0.6.0
