@@ -1,0 +1,20 @@
+name: 제작 도구 준비
+description: 파이썬 꾸러미 설치 (ffmpeg 포함). 시스템 설치는 꼭 필요할 때만, 멈추면 끊고 다시
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+        cache: pip
+    - shell: bash
+      run: |
+        for i in 1 2 3; do timeout 240 pip install -q --timeout 30 -r requirements.txt && break; echo "다시 시도 $i"; sleep 5; done
+        if ! python -c "import skia" 2>/dev/null; then
+          echo "그림 도구에 필요한 시스템 부품을 설치합니다"
+          for i in 1 2 3; do
+            sudo timeout 100 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 update -qq || true
+            sudo timeout 150 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 install -y -qq --no-install-recommends libegl1 libgl1 libfontconfig1 > /dev/null && break; sleep 5
+          done
+        fi
+        python -c "import skia, pymunk, soundfile; from engine.base import FF; print('준비 완료', FF)"
