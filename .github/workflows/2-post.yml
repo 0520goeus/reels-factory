@@ -1,0 +1,39 @@
+name: 2 정해진 시각에 올리기
+on:
+  schedule:
+    - cron: '41 9 * * *'      # 한국 18:41 (config.json 의 post_at 까지 기다렸다가 공개)
+    - cron: '23 10 * * *'     # 한국 19:23 (앞의 것이 늦거나 실패했을 때)
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: factory, cancel-in-progress: false }
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { ok: "${{ steps.k.outputs.ok }}" }
+    env: { A: "${{ secrets.KIT_KEY }}", B: "${{ secrets.IG_TOKEN }}" }
+    steps:
+      - id: k
+        run: '[ -n "$A" ] && [ -n "$B" ] && echo "ok=1" >> "$GITHUB_OUTPUT" || echo "::notice::열쇠 두 개(KIT_KEY, IG_TOKEN)를 넣으면 그때부터 매일 돕니다."'
+  post:
+    needs: ready
+    if: needs.ready.outputs.ok == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash tools/unpack.sh
+        env: { KIT_KEY: "${{ secrets.KIT_KEY }}" }
+      - run: for i in 1 2 3; do timeout 60 pip install -q --break-system-packages requests korean_lunar_calendar && break; sleep 5; done
+        timeout-minutes: 5
+      - id: p
+        run: python3 run.py post
+        timeout-minutes: 50
+      - if: steps.p.outputs.need_make == 'true'
+        uses: ./tools/setup
+      - if: steps.p.outputs.need_make == 'true'
+        run: python run.py make --force && python run.py post
+      - run: python3 run.py dash && bash tools/save.sh "오늘 편 공개"
