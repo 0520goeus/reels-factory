@@ -1,0 +1,58 @@
+name: 딸깍
+run-name: 딸깍 - ${{ inputs.line2 || '알아서 고르기' }}
+on:
+  workflow_dispatch:
+    inputs:
+      line2:
+        description: '주제 (예: 시험 망할, 지갑 잃어버릴) 비우면 알아서 고름'
+        required: false
+      line1:
+        description: '윗줄 (예: 이번 주, 2027년) 비워도 됨'
+        required: false
+      items:
+        description: '직접 적은 이름·메뉴로 대결 (쉼표로 3~16개, 예: 민수, 지은, 현우)'
+        required: false
+      group:
+        description: 누구 순위로?
+        type: choice
+        default: 알아서
+        options: [알아서, 띠, MBTI, 생일 달, 별자리, 혈액형, 형제 순서, 성씨, 직급, 이름 초성]
+      format:
+        description: 영상 형식
+        type: choice
+        default: 알아서
+        options: [알아서, 레이스, 서바이벌, 땅따먹기]
+      go:
+        description: 만든 다음에
+        type: choice
+        default: 영상만 받기
+        options: [영상만 받기, 인스타에 바로 올리기]
+permissions: { contents: write }
+concurrency: { group: factory, cancel-in-progress: false }
+jobs:
+  click:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Seoul
+      IN_LINE1: ${{ inputs.line1 }}
+      IN_LINE2: ${{ inputs.line2 }}
+      IN_ITEMS: ${{ inputs.items }}
+      IN_GROUP: ${{ inputs.group }}
+      IN_FORMAT: ${{ inputs.format }}
+      GO: ${{ inputs.go }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash tools/unpack.sh
+        env: { KIT_KEY: "${{ secrets.KIT_KEY }}" }
+      - uses: ./tools/setup
+      - if: env.GO == '영상만 받기'
+        run: python run.py make --extra --dry
+      - if: env.GO != '영상만 받기'
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          python run.py make --extra && python run.py post --extra --now && python run.py dash
+          bash tools/save.sh "딸깍"
+      - uses: actions/upload-artifact@v6
+        with: { name: video, path: out/, retention-days: 7 }
