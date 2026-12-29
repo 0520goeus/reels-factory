@@ -1,0 +1,41 @@
+name: 3 성적 보고 배우기
+on:
+  schedule:
+    - cron: '17 0 * * *'      # 한국 09:17
+    - cron: '17 12 * * *'     # 한국 21:17 (오늘 편이 빠졌으면 여기서 다시 올림)
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: factory, cancel-in-progress: false }
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { ok: "${{ steps.k.outputs.ok }}" }
+    env: { A: "${{ secrets.KIT_KEY }}", B: "${{ secrets.IG_TOKEN }}" }
+    steps:
+      - id: k
+        run: '[ -n "$A" ] && [ -n "$B" ] && echo "ok=1" >> "$GITHUB_OUTPUT" || echo "::notice::열쇠 두 개(KIT_KEY, IG_TOKEN)를 넣으면 그때부터 매일 돕니다."'
+  check:
+    needs: ready
+    if: needs.ready.outputs.ok == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash tools/unpack.sh
+        env: { KIT_KEY: "${{ secrets.KIT_KEY }}" }
+      - run: for i in 1 2 3; do timeout 60 pip install -q --break-system-packages requests korean_lunar_calendar && break; sleep 5; done
+        timeout-minutes: 5
+      - id: c
+        run: python3 run.py check
+        timeout-minutes: 12
+      - if: steps.c.outputs.need_make == 'true'
+        uses: ./tools/setup
+      - if: steps.c.outputs.need_make == 'true'
+        run: python run.py make --force
+      - if: steps.c.outputs.need_post == 'true'
+        run: python3 run.py post --now && python3 run.py dash
+      - run: bash tools/save.sh "성적 기록"
